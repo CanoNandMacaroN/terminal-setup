@@ -20,7 +20,7 @@ Write-Host "`n== Required commands =="
 @("git", "chezmoi", "pixi") | ForEach-Object { Test-Required $_ }
 
 Write-Host "`n== Workflow tools =="
-@("starship", "fnm", "node", "corepack", "pnpm", "uv", "fzf", "zoxide", "jq", "rg", "fd", "bat", "eza", "lazygit", "yazi") |
+@("starship", "fnm", "node", "npm", "pnpm", "herdr", "uv", "fzf", "zoxide", "jq", "rg", "fd", "bat", "eza", "lazygit", "yazi") |
     ForEach-Object { Test-Optional $_ }
 
 Write-Host "`n== Package manifests =="

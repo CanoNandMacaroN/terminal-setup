@@ -38,6 +38,10 @@ fi
 {{ end -}}
 compinit -C
 
+if command -v herdr >/dev/null 2>&1; then
+    source <(herdr completion zsh)
+fi
+
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|=*' 'l:|=*'
 
 HISTSIZE=50000

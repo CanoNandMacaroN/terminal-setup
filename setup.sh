@@ -573,13 +573,13 @@ prune_manifests() {
 }
 
 initialize_node() {
-    section "fnm, Node.js, Corepack, and pnpm"
+    section "fnm, Node.js, npm, and pnpm"
     if ! has_cmd fnm; then
         warn "fnm is not installed yet; open a new shell after package installation and rerun setup"
         return
     fi
     if [[ "$DRY_RUN" -eq 1 ]]; then
-        warn "Would use fnm to ensure Node LTS, then enable Corepack and pnpm"
+        warn "Would use fnm to ensure Node LTS, then install pnpm through npm"
         return
     fi
 
@@ -587,8 +587,7 @@ initialize_node() {
     fnm install --lts
     fnm default lts-latest
     fnm use lts-latest
-    corepack enable
-    corepack prepare pnpm@latest --activate
+    npm install --global pnpm@latest
     success "Node $(node --version) and pnpm $(pnpm --version) are ready"
 }
 

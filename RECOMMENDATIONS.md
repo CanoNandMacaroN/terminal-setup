@@ -57,7 +57,6 @@ brew install --cask switchhosts
 macOS 可按需安装以下 Homebrew Formula：
 
 ```sh
-brew install herdr
 brew install imagemagick
 brew install poppler
 brew install scrcpy
@@ -73,7 +72,7 @@ pixi global install --environment imagemagick imagemagick
 pixi global install --environment poppler poppler
 ```
 
-Pixi 只能安装 conda-forge 已收录且支持当前平台的包。`herdr`、`scrcpy`、`wireguard-tools` 等工具如果查不到，使用上游官方安装方式，不要加入公共基线。
+Pixi 只能安装 conda-forge 已收录且支持当前平台的包。`scrcpy`、`wireguard-tools` 等工具如果查不到，使用上游官方安装方式，不要加入公共基线。Herdr 已加入 macOS starter，可通过 `starter/dot_Brewfile` 安装。
 
 CodeBuddy 是可选 AI CLI，macOS 安装方式：
 

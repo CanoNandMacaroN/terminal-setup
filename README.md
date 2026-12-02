@@ -2,9 +2,9 @@
 
 一套面向全新电脑的终端环境初始化工具。它会安装必要的命令行工具，用 chezmoi 把配置写入 Home，并通过软件清单持续维护环境。
 
-默认配置公开、无凭据、可直接使用。macOS 使用 Homebrew；Linux/WSL 优先使用 apt，仅在 apt 不可用时由 Pixi global 补齐；原生 Windows 使用 Pixi global。uv 专门管理 Python 工具，fnm 专门管理 Node.js。GUI、Cask、AI 客户端和专业工具只列为推荐，不自动安装。
+默认配置公开、无凭据、可直接使用。macOS 使用 Homebrew；Linux/WSL 优先使用 apt，仅在 apt 不可用时由 Pixi global 补齐；原生 Windows 使用 Pixi global。uv 专门管理 Python 工具，fnm 专门管理 Node.js，npm 全局安装 pnpm。Herdr 作为 macOS Agent 工作区基线，其他 GUI、Cask、AI 客户端和专业工具只列为推荐，不自动安装。
 
-**[English](README_EN.md) · [安全策略中文版](SECURITY_ZH.md) · [维护边界](CONTRIBUTING_ZH.md)**
+**[English](README_EN.md) · [Agent 同步指南](AGENT_GUIDE.md) · [安全策略中文版](SECURITY_ZH.md) · [维护边界](CONTRIBUTING_ZH.md)**
 
 ## 先选择你的使用方式
 
@@ -72,7 +72,7 @@ cd terminal-setup
 5. 备份即将被 chezmoi 管理的已有配置。
 6. 应用 Zsh、Git、Starship 等基础配置。
 7. 根据 Brewfile 和 uv 清单补齐工具。
-8. 通过 fnm 安装 Node LTS，再由 Corepack 启用 pnpm。
+8. 通过 fnm 安装 Node LTS，再由 npm 全局安装 pnpm。
 9. 使用 `chezmoi verify` 检查结果。
 
 Homebrew 安装过程中可能要求确认或输入系统密码，这是官方安装器的正常行为。
@@ -397,8 +397,9 @@ Dry run 不创建 chezmoi 源目录，也不修改 Home。
 | 系统引导依赖 | Xcode Command Line Tools | apt 或管理员预装 | PowerShell；仓库可由 Git/ZIP 获得 |
 | 交互 Shell | Zsh | Zsh | PowerShell 7 |
 | Starship、fzf、zoxide | 是 | 是 | 是 |
+| Herdr Agent 工作区 | 是 | 按需安装 | 按需安装 |
 | Git、chezmoi、jq、ripgrep、fd、bat | 是 | 是 | 是 |
-| fnm 管理的 Node LTS、Corepack、pnpm | 是 | 是 | 是 |
+| fnm 管理的 Node LTS、npm、pnpm | 是 | 是 | 是 |
 | uv 与 uv 工具清单 | 是 | 是 | 是 |
 | 平台 CLI 清单 | Brewfile | Pixi 清单 | Pixi 清单 |
 | MesloLGS Nerd Font | 自动安装 | 自动安装 | 手动选择已安装字体 |
@@ -415,7 +416,8 @@ Dry run 不创建 chezmoi 源目录，也不修改 Home。
 | lsd/eza、bat | 更适合交互阅读的 `ls`/`cat`；macOS 用 lsd，Pixi 平台用 eza |
 | Yazi、lazygit | 文件和 Git 的终端界面 |
 | jq、jd、tlrc | JSON、结构化差异和示例式帮助 |
-| fnm + Corepack | Node 版本和项目 pnpm 版本所有权 |
+| Herdr | 持久化终端工作区和 Agent 状态 |
+| fnm + npm | Node 版本和 pnpm CLI 所有权 |
 | uv | Python 工具和隔离运行环境 |
 
 本仓库清单管理的是个人级命令；项目级 Python 环境（用 Pixi 与 uv 替代 conda、venv 与 pip）见 [用 Pixi 与 uv 构建 Python 项目环境](#pixi-uv)。
@@ -539,9 +541,11 @@ Windows 对应为 `./setup.ps1 -Prune`。清理范围包括 Brew Formula、Pixi 
 
 ## Node 与 pnpm 的边界
 
+Node.js 25.0.0 起不再随发行版提供 Corepack。安装器使用当前 fnm Node 自带的 npm 全局安装 pnpm，因此切换 Node 版本后需要在新版本下重新安装 pnpm。
+
 ```text
 fnm → 安装和切换 Node
-Corepack → 提供并选择 pnpm
+npm -g → 安装当前 fnm Node 下的 pnpm CLI
 node_modules/.pnpm → 当前项目的依赖布局
 pnpm store → 可重建的内容寻址缓存
 PNPM_HOME → pnpm 全局命令目录

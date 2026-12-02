@@ -16,6 +16,9 @@ bash -n "$ROOT/starter/.chezmoitemplates/pixi-tools.sh"
 bash -n "$ROOT/scripts/enable-age.sh" "$ROOT/scripts/add-secret.sh" "$ROOT/scripts/full-backup.sh"
 bash -n "$ROOT/scripts/configure-codex.sh"
 bash -n "$ROOT/server-services/setup.sh" "$ROOT/server-services/maintenance.sh"
+if rg -qi 'corepack' "$ROOT/setup.sh" "$ROOT/setup.ps1" "$ROOT/doctor.sh" "$ROOT/doctor.ps1"; then
+    fail "installer and doctor scripts must not depend on Corepack"
+fi
 if [[ "$(uname -s)" == Linux ]]; then
     python3 "$ROOT/tests/test-configure-codex.py"
     python3 "$ROOT/server-services/test_service.py"
@@ -62,6 +65,7 @@ rg -q 'fpath=.*\.myshell/bin' <<< "$starter_zshrc" || fail "Zsh does not use mys
 if rg -q '\.myshell/functions.*autoload' <<< "$starter_zshrc"; then
     fail "Zsh still autoloads the Shell-script directory"
 fi
+rg -q 'herdr completion zsh' <<< "$starter_zshrc" || fail "Zsh does not load Herdr completion"
 linux_data='{"chezmoi":{"os":"linux","arch":"amd64","homeDir":"/home/tester"}}'
 chezmoi -S "$ROOT/starter" --override-data "$linux_data" execute-template \
     < "$ROOT/starter/run_onchange_install-packages.sh.tmpl" | bash -n
@@ -101,7 +105,7 @@ fi
 if rg -qi 'codebuddy|codex|cc-switch|cmux|ghostty|orca|spotify' "$ROOT/starter/dot_Brewfile"; then
     fail "public Brewfile contains an application or AI-specific tool"
 fi
-for formula in bat chezmoi fd fnm fzf jq ripgrep starship uv zoxide; do
+for formula in bat chezmoi fd fnm fzf gh herdr jq ripgrep starship uv zoxide; do
     rg -q "^brew \"$formula\"$" "$ROOT/starter/dot_Brewfile" || fail "baseline formula is missing: $formula"
 done
 for pixi_environment in bat chezmoi eza fd fnm fzf jq ripgrep starship tmux uv yazi zoxide zsh; do

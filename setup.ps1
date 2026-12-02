@@ -224,17 +224,16 @@ function Prune-Manifests {
 }
 
 function Initialize-Node {
-    Write-Section "fnm, Node.js, Corepack, and pnpm"
+    Write-Section "fnm, Node.js, npm, and pnpm"
     if ($DryRun) {
-        Write-Host "[WARN] Would install Node LTS and enable pnpm"
+        Write-Host "[WARN] Would install Node LTS and install pnpm through npm"
         return
     }
     (& fnm env --shell powershell) | Out-String | Invoke-Expression
     Invoke-External "fnm" @("install", "--lts")
     Invoke-External "fnm" @("default", "lts-latest")
     Invoke-External "fnm" @("use", "lts-latest")
-    Invoke-External "corepack" @("enable")
-    Invoke-External "corepack" @("prepare", "pnpm@latest", "--activate")
+    Invoke-External "npm" @("install", "--global", "pnpm@latest")
 }
 
 Install-Pixi

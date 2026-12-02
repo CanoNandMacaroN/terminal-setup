@@ -57,7 +57,6 @@ brew install --cask switchhosts
 On macOS, install the relevant Homebrew formulae:
 
 ```sh
-brew install herdr
 brew install imagemagick
 brew install poppler
 brew install scrcpy
@@ -73,7 +72,7 @@ pixi global install --environment imagemagick imagemagick
 pixi global install --environment poppler poppler
 ```
 
-Pixi can only install packages published on conda-forge for the current platform. If `herdr`, `scrcpy`, `wireguard-tools`, or another specialist tool is unavailable, use its upstream installation method instead of adding it to the public baseline.
+Pixi can only install packages published on conda-forge for the current platform. If `scrcpy`, `wireguard-tools`, or another specialist tool is unavailable, use its upstream installation method instead of adding it to the public baseline. Herdr is included in the macOS starter and is installed from `starter/dot_Brewfile`.
 
 CodeBuddy is an optional AI-specific CLI. On macOS:
 

@@ -59,7 +59,7 @@ if [[ "$platform" != macos ]]; then
 fi
 
 section "Workflow tools"
-for command_name in starship fnm node corepack pnpm uv fzf zoxide jq rg fd bat eza lazygit yazi; do
+for command_name in starship fnm node npm pnpm herdr uv fzf zoxide jq rg fd bat eza lazygit yazi; do
     check_optional "$command_name"
 done
 

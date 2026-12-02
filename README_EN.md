@@ -2,9 +2,9 @@
 
 A terminal environment bootstrap for new machines. It installs the required command-line tools, uses chezmoi to write configuration into Home, and keeps the environment aligned through package manifests.
 
-The default starter is public, credential-free, and ready to use. macOS uses Homebrew; Linux/WSL prefer apt and use Pixi global for packages apt cannot provide; native Windows uses Pixi global. uv owns Python tools and fnm owns Node.js. GUI apps, casks, AI clients, and specialist tools are recommendations only.
+The default starter is public, credential-free, and ready to use. macOS uses Homebrew; Linux/WSL prefer apt and use Pixi global for packages apt cannot provide; native Windows uses Pixi global. uv owns Python tools, fnm owns Node.js, and npm installs pnpm globally. Herdr is part of the macOS agent-workspace baseline. Other GUI apps, casks, AI clients, and specialist tools are recommendations only.
 
-**[中文文档](README.md) · [Security policy](SECURITY.md) · [Maintenance policy](CONTRIBUTING.md)**
+**[中文文档](README.md) · [Agent synchronization guide](AGENT_GUIDE.md) · [Security policy](SECURITY.md) · [Maintenance policy](CONTRIBUTING.md)**
 
 ## Choose Your Path
 
@@ -72,7 +72,7 @@ The installer will:
 5. Back up existing files that chezmoi is about to manage.
 6. Apply the Zsh, Git, Starship, and related baseline configuration.
 7. Reconcile the Brewfile and uv tool manifest.
-8. Install Node LTS through fnm and enable pnpm through Corepack.
+8. Install Node LTS through fnm and install pnpm globally through npm.
 9. Verify the resulting state with `chezmoi verify`.
 
 Homebrew may ask for confirmation or the system password. That is normal behavior from its official installer.
@@ -362,8 +362,9 @@ When `--repo` refers to a private repository that has not been downloaded, dry r
 | Bootstrap dependencies | Xcode Command Line Tools | apt or administrator-provided | PowerShell; repository from Git/ZIP |
 | Interactive shell | Zsh | Zsh | PowerShell 7 |
 | Starship, fzf, zoxide | Yes | Yes | Yes |
+| Herdr agent workspace | Yes | Install as needed | Install as needed |
 | Git, chezmoi, jq, ripgrep, fd, bat | Yes | Yes | Yes |
-| fnm-managed Node LTS, Corepack, pnpm | Yes | Yes | Yes |
+| fnm-managed Node LTS, npm, pnpm | Yes | Yes | Yes |
 | uv and uv tool manifest | Yes | Yes | Yes |
 | Platform CLI manifest | Brewfile | Pixi manifest | Pixi manifest |
 | MesloLGS Nerd Font | Automatic | Automatic | Select an installed font manually |
@@ -380,7 +381,8 @@ When `--repo` refers to a private repository that has not been downloaded, dry r
 | lsd/eza, bat | Interactive-friendly listings and file output; macOS uses lsd and Pixi platforms use eza |
 | Yazi, lazygit | Terminal file and Git interfaces |
 | jq, jd, tlrc | JSON, structural diffs, and example-oriented help |
-| fnm and Corepack | Node versions and project-owned pnpm versions |
+| Herdr | Persistent terminal workspaces and agent state |
+| fnm and npm | Node versions and pnpm CLI ownership |
 | uv | Python tools and isolated runtimes |
 
 The manifests in this repository manage machine-level commands; for project-level Python environments that replace conda, venv, and pip with Pixi and uv, see [Reproducible Python project environments](#pixi-uv).
@@ -501,9 +503,11 @@ The public starter's `~/.myshell/uv-tools.toml` declares only unpinned `ruff`. T
 
 ## Node and pnpm Ownership
 
+Node.js 25.0.0 and later no longer distribute Corepack. The installer uses npm from the active fnm-managed Node to install pnpm globally, so pnpm must be installed again after switching to a new Node version.
+
 ```text
 fnm → install and switch Node
-Corepack → provide and select pnpm
+npm -g → install the pnpm CLI for the active fnm Node
 node_modules/.pnpm → project dependency layout
 pnpm store → reconstructible content-addressed cache
 PNPM_HOME → global pnpm command directory
