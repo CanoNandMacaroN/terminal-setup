@@ -14,6 +14,8 @@ Home 与私人 chezmoi 源状态负责恢复个人环境。`terminal-setup` 只�
 
 ## 每次任务先做检查
 
+首次部署时，跳过尚未安装或初始化的工具。Linux/WSL 上遇到克隆失败、Node 安装中断、登录后仍是 Bash，或只有远程下载很慢时，按[服务器安装与下载排障](#服务器安装与下载排障)处理。
+
 ```sh
 git status --short --branch
 ./doctor.sh
@@ -91,6 +93,85 @@ PNPM_HOME → pnpm 全局命令目录
 ```
 
 安装器统一使用 npm 为当前 fnm Node 安装 pnpm。验证 Node、npm 和 pnpm 时，检查它们是否来自当前 fnm 版本，而不是 Codex 或其他工具注入的 fallback 路径。
+
+## 服务器安装与下载排障
+
+### 克隆报 `502 from proxy after CONNECT` 或下载超时
+
+1. 在**实际失败的进程环境**中检查大小写两组 `http_proxy`、`https_proxy`、`all_proxy`、`no_proxy`，以及 Git 的 `http.proxy` 和按 URL 设置的代理。只报告变量是否存在、来源和测试结果。CONNECT 失败说明隧道未建立，单凭 502 不能断定仓库失效或沙箱拦截。
+2. 用同一公开下载地址分别测当前环境和用户确认可用的代理。仅在网络策略允许时加 `--noproxy '*'` 测直连。回环地址指向下载进程所在的主机或容器，先确认代理在该环境中监听，保留有效的自定义代理。不要关闭 TLS 校验。
+
+```sh
+# 两个 URL 均不得包含凭据。代理地址由当前机器提供。
+curl -sSL --max-time 15 -o /dev/null -w '%{http_code} %{speed_download}\n' "$TARGET_URL"
+curl -sSL --max-time 15 --noproxy '' --proxy "${TERMINAL_PROXY_URL:?请先提供可信代理}" \
+    -o /dev/null -w '%{http_code} %{speed_download}\n' "$TARGET_URL"
+```
+
+3. 确认代理有效后，在同一子 Shell 中导出变量并重试原命令。保留本机和内网的绕行规则，检查大小写是否冲突。不同 Agent 工具调用可能各自启动新 Shell。用原仓库的 `git ls-remote` 或实际下载验证，不能只测其他网站。
+
+```sh
+(
+    : "${TERMINAL_PROXY_URL:?请先提供本机可信代理}"
+    export http_proxy="$TERMINAL_PROXY_URL" https_proxy="$TERMINAL_PROXY_URL"
+    export HTTP_PROXY="$http_proxy" HTTPS_PROXY="$https_proxy"
+    # 如需通用代理，按客户端支持的协议同步 all_proxy 和 ALL_PROXY
+    git ls-remote "${REPO_URL:?请先指定仓库地址}" HEAD
+)
+```
+
+### 无 sudo 或安装在 fnm 解压阶段中断
+
+- 确认已有 Git 和 curl，先运行 `./server-setup.sh --user-only --dry-run`，再按授权运行 `./server-setup.sh --user-only`。此模式跳过 apt 和登录 Shell 变更。
+- 若日志已显示 chezmoi 验证通过，随后 `fnm install --lts` 报 `failed to unpack .../npm/.npmrc`，检查安装器真实退出码、临时目录写权限、可用空间和沙箱文件拦截记录。管道末尾的 `tail` 可能掩盖失败。不要删除用户的 `~/.npmrc` 或清空整个下载缓存。
+- 修复写入条件后，在获准写入的 Bash 环境中确认 Pixi 和 fnm 已在 PATH，按 [setup.sh](setup.sh) 的 `initialize_node` 顺序仅补跑失败阶段。若有残留，仅处理确认属于此次失败且不再使用的临时目录。
+
+```bash
+eval "$(fnm env --shell bash)"
+fnm install --lts && fnm default lts-latest && fnm use lts-latest &&
+    npm install --global pnpm@latest
+```
+
+在新登录会话核对 `command -v node npm pnpm` 和各自版本，再运行 `./doctor.sh`。Node 工具在 doctor 中属于可选项，需单独验收。
+
+### 登录 Bash 没有转入 Zsh
+
+即使 `chezmoi verify` 通过，也要单独检查 `~/.bashrc` 顶部的受管块。`apply --exclude scripts` 会跳过安装该块的钩子。若块已存在，按 `~/.bash_profile`、`~/.bash_login`、`~/.profile` 的顺序检查首个可读文件。确认没有间接加载或循环引用后，备份并在该文件中补上 Bash 专用的加载逻辑。
+
+```sh
+if [ -n "${BASH_VERSION:-}" ] && [ -r "$HOME/.bashrc" ]; then
+    . "$HOME/.bashrc"
+fi
+```
+
+按 [README 的中转验证步骤](README.md#应用验证和回退)检查 `bash -lic` 能进入 Zsh、命令和标准输入原样传递，普通 `bash -c` 仍执行 Bash。避免另加无条件的 `exec zsh`。
+
+### 终端能下载，Agent 或 SSH 下载仍慢、反复重试
+
+先确认谁启动下载。只在用户要求持久化时调整私人配置，受管文件先用 `chezmoi source-path` 定位源文件，再按目标预览、应用和验证。地址和凭据留在本机，启动脚本保持静默。
+
+| 失败入口 | 检查和修复 |
+| --- | --- |
+| Zsh | 比较 `zsh -c` 和 `zsh -lic`。前者可读取 `~/.zshenv`，交互式函数由 `~/.zshrc` 加载。仅登录时出现偏差，检查系统和用户启动文件（含 `/etc/profile.d/`）是否覆盖变量。 |
+| Agent 的非交互 Bash | 在实际工具调用中检查 `BASH_ENV`。优先配置启动器的环境或用户可控的加载入口。若 IDE 已指定运行时脚本（如 CodeBuddy），保留其初始化逻辑，避免直接改升级时会被替换的文件。单改 `~/.zshenv` 或 `~/.bashrc` 可能无效。 |
+| SSH 执行 `sh -s`（如远程语言服务器安装） | 检查账号登录 Shell 和 `/bin/sh` 的实际指向。若外层 Bash 确实读取 `~/.bashrc`，在非交互 `return` 之前、受管块之外加载。内层 dash 依靠父进程导出的变量，优先从远程启动器或会话环境注入。 |
+
+仅当目标机的 SSH 已启用 PAM，且实际 PAM 栈支持并启用了 `pam_env.so user_readenv=1`，才考虑备份后合并 `~/.pam_environment`。该选项已弃用，按本机 `pam_env.conf` 语法配置，勿写 Shell 命令或凭据。此改动会影响其他读取该文件的会话。`~/.ssh/environment` 也依赖服务端允许 `PermitUserEnvironment`。不要为此放宽系统策略。
+
+**跨 Shell 开关（按需配置）**。starter 的 `proxy_on` / `proxy_off` 仅由交互式 Zsh 自动加载，只处理 HTTP(S) 大小写变量，开启时会回显地址。需要扩展时，在私人 `~/.config/shell/proxy.sh` 中统一定义函数，在所需入口用 `[ ! -r "$HOME/.config/shell/proxy.sh" ] || . "$HOME/.config/shell/proxy.sh"` 静默加载。检查与已有同名函数的冲突。
+
+- 让 `proxy_on` 从本机 `TERMINAL_PROXY_URL` 读取设置，同步大小写变量及 `no_proxy` / `NO_PROXY` 绕行列表。让 `proxy_off` 清除启用的代理（包括 `ALL_PROXY` 和 `all_proxy`），导出关闭标记（如 `TERMINAL_PROXY_DISABLED=1`），让子 Shell 跳过自动启用。再次开启时清除标记。可选的 `proxy_status` 只报告状态。
+- 在实际 Agent 中测试开、关、子进程继承和重新开启。开关只影响当前 Shell 和之后启动的子进程。另开独立工具调用验证默认状态。
+
+**用真实下载验收**。保存工作后重启仍持有旧环境的远程服务，建立新 SSH 会话。可从客户端用以下命令模拟安装入口，只输出变量名。
+
+```sh
+ssh "$SSH_HOST" 'sh -s' <<'SH'
+env | awk -F= 'tolower($1) ~ /^(http|https|all|no)_proxy$/ {print $1}'
+SH
+```
+
+在 Linux 上对自己的下载进程检查 `/proc/<PID>/environ`（按 NUL 分隔，仅取变量名），对照 `ss -tni` 的连接和两次采样的 `.partial.*` 文件大小，确认实际路径和进度。记录是否下载完成。保留可用旧版本和活动锁，回退时仅撤销本次配置并重连。
 
 ## Herdr 配置
 

@@ -214,6 +214,8 @@ User-only mode does not call `sudo`, run `apt`, or change the login shell. It on
 
 Pixi and conda-forge inherit the current shell's `http_proxy`, `https_proxy`, and `no_proxy`. Configure a trusted proxy before setup on restricted networks; do not disable TLS verification.
 
+For proxy errors during cloning, fnm extraction failures, or slow downloads that affect only agents or non-interactive SSH sessions, see [server setup and download troubleshooting (Chinese)](AGENT_GUIDE.md#服务器安装与下载排障).
+
 Use this on a container, managed server, or restricted account that cannot change its login shell:
 
 ```sh

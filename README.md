@@ -214,6 +214,8 @@ cd terminal-setup
 
 Pixi 和 conda-forge 下载会继承当前 Shell 的 `http_proxy`、`https_proxy` 和 `no_proxy`。受限网络应先导入可信代理再运行安装，不要关闭 TLS 校验。
 
+克隆遇到 502、fnm 解压失败，或终端能下载但 Agent 和非交互 SSH 下载很慢时，参见 [Agent 指南中的服务器安装与下载排障](AGENT_GUIDE.md#服务器安装与下载排障)。
+
 容器、学校服务器或受限账号不允许修改登录 Shell 时，使用：
 
 ```sh
