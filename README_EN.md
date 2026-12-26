@@ -224,6 +224,24 @@ Use this on a container, managed server, or restricted account that cannot chang
 
 This preserves the account's login shell. On Linux/WSL, chezmoi apply maintains a Bash-to-Zsh bridge at the beginning of `.bashrc`: interactive terminals enter Zsh, commands supplied through `bash -i -c` are forwarded intact to `zsh -lc`, and ordinary non-interactive Bash retains Bash semantics. No sudo is required; see the SSH discussion below.
 
+### SSH, user systemd services and clashctl
+
+The [optional server proxy module](SERVER_PROXY.md) supports mihomo managed by user systemd on Linux/WSL. It requires uv and installs PyYAML into its own per-user environment. Test a single task first.
+
+```sh
+./server-setup.sh --proxy
+~/.local/bin/terminal-proxy status
+~/.local/bin/terminal-proxy required -- curl -fsS -o /dev/null "${TARGET_URL:?set TARGET_URL}"
+```
+
+`required` refuses to launch the task if it cannot verify the listener, finds an unmanaged proxy or detects a non-loopback bypass rule. It sets environment variables and cannot enforce an application's network behavior. `auto` allows direct access, `off` clears proxy variables for the task and `inherit` preserves them. Run `./server-setup.sh --proxy --auto` to opt into automatic selection in new shells and `./server-setup.sh --proxy --disable` to turn it off. Existing private sources need the startup hooks. Remove obsolete fixed defaults only after verifying their origin and testing the actual download entry point.
+
+On Linux/WSL, `.zshenv` and the Bash SSH bridge load `~/.myshell/functions/user-bus.sh`. If the current user owns both the runtime directory and its `bus` socket, the helper fills in missing `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` values. It respects an existing runtime directory, defaults to `/run/user/$EUID` and silently skips missing sockets. Shell startup leaves services alone and preserves inherited proxies by default.
+
+If you use `clashctl`, check your instance with `clashctl status`. Another user may own port `7890` on a shared server. See [proxy troubleshooting](RECOMMENDATIONS_EN.md#clashctl) for port conflicts, stopped services and stale proxy variables.
+
+The installer reuses existing private chezmoi sources. Merge `dot_zshenv`, `.chezmoiignore`, `.chezmoitemplates/bash-ssh.sh`, `dot_myshell/functions/user-bus.sh` and `dot_myshell/bin/executable_proxy_{on,off}` from `starter/`, preserving private settings. Apply as described below, open a fresh terminal and check the service with `systemctl --user is-active mihomo`.
+
 ### Codex desktop SSH: login shells, command forwarding, and CLI paths
 
 This section records behavior observed during an actual investigation, not a guarantee about every desktop version. SSH authentication succeeded, but the app reported `SSH websocket open timed out`; logs contained `zsh: command not found: GET` and WebSocket header names.
@@ -613,6 +631,7 @@ terminal-setup/
 ├── doctor.ps1               # native Windows health check
 ├── lib/                     # platform detection and shared functions
 ├── scripts/                 # age and full-backup tools
+├── server-proxy/            # optional per-user proxy checks and task launcher
 ├── server-services/         # optional server storage, synchronization, and scheduled backup
 ├── starter/                 # bundled public chezmoi source state
 └── tests/                   # isolated tests and security checks

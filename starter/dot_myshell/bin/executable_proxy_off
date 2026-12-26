@@ -1,2 +1,4 @@
-unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
+unset TERMINAL_PROXY_MANAGED_PORT
+export TERMINAL_PROXY_DISABLED=1
 echo "Terminal proxy disabled."

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -eu
+dir="$HOME/.local/share/terminal-setup/proxy"
+. "$dir/user-bus.sh"
+. "$dir/proxy.sh"
+
+case "${1:-}" in
+    status)
+        if [[ -f "$dir/auto.sh" ]]; then echo 'startup=auto'; else echo 'startup=inherit'; fi
+        result=$(_terminal_proxy_probe)
+        printf 'mihomo=%s\n' "$result"
+        case "${TERMINAL_PROXY_MODE:-}" in
+            inherit|auto|required|off) printf 'task=%s\n' "$TERMINAL_PROXY_MODE" ;;
+        esac
+        if [[ "${TERMINAL_PROXY_DISABLED:-}" == 1 ]]; then echo 'disabled=yes'; fi
+        if [[ -n "${TERMINAL_PROXY_MANAGED_PORT:-}" ]]; then
+            if [[ "$result" == "ready:$TERMINAL_PROXY_MANAGED_PORT" ]]; then
+                echo 'managed-marker=current'
+            else
+                echo 'managed-marker=stale'
+            fi
+        fi
+        for pair in http_proxy:HTTP_PROXY https_proxy:HTTPS_PROXY all_proxy:ALL_PROXY no_proxy:NO_PROXY; do
+            name=${pair%:*}
+            upper=${pair#*:}
+            if [[ -n "${!name:-}" && -n "${!upper:-}" && "${!name}" != "${!upper}" ]]; then
+                printf '%s=case-conflict\n' "$name"
+            fi
+        done
+        for name in http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy ALL_PROXY no_proxy NO_PROXY; do
+            if [[ -n "${!name:-}" ]]; then printf '%s=set\n' "$name"; fi
+        done
+        _terminal_proxy_release
+        if _terminal_proxy_external; then echo 'unmanaged=yes'; fi
+        exit 0 ;;
+    auto|required|off|inherit)
+        if [[ "${2:-}" == -- && $# -ge 3 ]]; then
+            mode=$1
+            shift 2
+            # Lock the task's policy across child shells, including the SSH bridge.
+            export TERMINAL_PROXY_MODE="$mode"
+            if [[ "$mode" != inherit ]]; then unset TERMINAL_PROXY_DISABLED; fi
+            _terminal_proxy_apply "$mode" || exit 125
+            exec -- "$@"
+        fi ;;
+esac
+printf '%s\n' 'Usage: terminal-proxy status | {inherit|auto|required|off} -- COMMAND [ARG ...]' >&2
+exit 2

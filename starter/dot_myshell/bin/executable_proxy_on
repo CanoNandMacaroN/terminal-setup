@@ -1,5 +1,21 @@
+if (( $+functions[_terminal_proxy_on] )) && [[ -z ${TERMINAL_PROXY_URL:-} ]]; then
+    _terminal_proxy_on
+    return $?
+fi
+
+# A shared server's default port may belong to another user's instance.
+if [[ -z "${TERMINAL_PROXY_URL:-}" ]] &&
+    { [[ -n "${CLASHCTL_HOME:-}" || -d "$HOME/.clashctl" ]] || command -v clashctl >/dev/null 2>&1; }; then
+    print -u2 'Use "clashctl on" or set TERMINAL_PROXY_URL explicitly. Proxy settings unchanged.'
+    return 1
+fi
+
+unset TERMINAL_PROXY_DISABLED TERMINAL_PROXY_MODE
+if (( $+functions[_terminal_proxy_release] )); then
+    _terminal_proxy_release
+fi
 export http_proxy="${TERMINAL_PROXY_URL:-http://127.0.0.1:7890}"
 export https_proxy="$http_proxy"
 export HTTP_PROXY="$http_proxy"
 export HTTPS_PROXY="$https_proxy"
-echo "Terminal proxy enabled: $http_proxy"
+echo "Terminal proxy enabled."

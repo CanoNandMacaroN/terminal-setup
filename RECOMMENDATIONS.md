@@ -85,6 +85,18 @@ brew install tencent-codebuddy/tap/codebuddy-code
 
 CodeBuddy 的供应商凭据、服务地址、OAuth 会话和专用 PATH 属于私人或应用自身配置。
 
+<a id="clashctl"></a>
+
+### 共享服务器上的 clashctl
+
+一次多用户端口冲突中，另一实例已占用代理端口 `7890` 和控制端口 `9090`。本实例改用 `7891` 和 `9092` 后恢复。后来服务停止，私人 `.zshenv` 仍给每个新进程设置 `7891`，CodeBuddy 因此报 `ECONNREFUSED`。这些端口仅用于说明这次排障。
+
+- **无法连接用户总线**。在出错的终端检查 `systemctl --user is-active mihomo`。如果仍报 `Failed to connect to bus`，检查当前账号的登录会话和运行目录中的 `bus` 套接字。调整代理端口无法恢复用户总线。
+- **端口被占用**。用 `ss -lntpe` 核对监听地址和 UID，再从 `journalctl --user -u mihomo.service -n 60` 检查绑定错误。服务显示 active 也可能绑定失败。为自己的实例选择空闲端口，同时核对 `mixin.yaml` 和 `runtime.yaml` 中的代理端口和控制地址。
+- **连接被拒绝**。确认监听和 `clashctl status` 一致。需要代理时用 `clashctl on`。需要直连时，移除私人启动文件中失效的默认代理，重启仍继承旧变量的远程 IDE 服务。
+
+启用[自动选择](SERVER_PROXY.md)后，`proxy_on` 会重新验证本账号的监听。未启用时，交互式 Zsh 的 `proxy_on` 检测到 `clashctl` 时要求显式提供 `TERMINAL_PROXY_URL`，避免退回到 `7890`。`proxy_off` 清除当前 Shell 中大小写两组 HTTP、HTTPS 和 ALL 代理变量，保留绕行列表，不停止服务。
+
 <a id="uv-tools"></a>
 
 ## 可选 uv 工具

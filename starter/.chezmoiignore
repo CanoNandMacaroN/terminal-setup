@@ -32,3 +32,7 @@ LICENSE
 Documents/PowerShell/
 .myshell/functions/sync-tools.ps1
 {{ end }}
+
+{{ if ne .chezmoi.os "linux" }}
+.myshell/functions/user-bus.sh
+{{ end }}

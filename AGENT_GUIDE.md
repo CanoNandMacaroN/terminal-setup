@@ -148,6 +148,8 @@ fi
 
 ### 终端能下载，Agent 或 SSH 下载仍慢、反复重试
 
+涉及共享服务器、clashctl、CodeBuddy 或 Antigravity Hub 时，先按[服务器代理方案](SERVER_PROXY.md)定位实际下载入口。先检查 `command -v terminal-proxy` 和 `terminal-proxy status`。模块按账号选装，旧版私人源可能缺少启动入口。
+
 先确认谁启动下载。只在用户要求持久化时调整私人配置，受管文件先用 `chezmoi source-path` 定位源文件，再按目标预览、应用和验证。地址和凭据留在本机，启动脚本保持静默。
 
 | 失败入口 | 检查和修复 |
@@ -158,10 +160,9 @@ fi
 
 仅当目标机的 SSH 已启用 PAM，且实际 PAM 栈支持并启用了 `pam_env.so user_readenv=1`，才考虑备份后合并 `~/.pam_environment`。该选项已弃用，按本机 `pam_env.conf` 语法配置，勿写 Shell 命令或凭据。此改动会影响其他读取该文件的会话。`~/.ssh/environment` 也依赖服务端允许 `PermitUserEnvironment`。不要为此放宽系统策略。
 
-**跨 Shell 开关（按需配置）**。starter 的 `proxy_on` / `proxy_off` 仅由交互式 Zsh 自动加载，只处理 HTTP(S) 大小写变量，开启时会回显地址。需要扩展时，在私人 `~/.config/shell/proxy.sh` 中统一定义函数，在所需入口用 `[ ! -r "$HOME/.config/shell/proxy.sh" ] || . "$HOME/.config/shell/proxy.sh"` 静默加载。检查与已有同名函数的冲突。
+**共享服务器上的 clashctl**。先区分用户总线不可用、端口冲突和旧代理变量，见[排障记录](RECOMMENDATIONS.md#clashctl)。Linux 的 `.zshenv` 和 Bash SSH 中转块加载 `user-bus.sh`，仅在当前用户拥有运行目录和总线套接字时补齐变量。不要把某台机器的代理端口写进公共启动脚本。
 
-- 让 `proxy_on` 从本机 `TERMINAL_PROXY_URL` 读取设置，同步大小写变量及 `no_proxy` / `NO_PROXY` 绕行列表。让 `proxy_off` 清除启用的代理（包括 `ALL_PROXY` 和 `all_proxy`），导出关闭标记（如 `TERMINAL_PROXY_DISABLED=1`），让子 Shell 跳过自动启用。再次开启时清除标记。可选的 `proxy_status` 只报告状态。
-- 在实际 Agent 中测试开、关、子进程继承和重新开启。开关只影响当前 Shell 和之后启动的子进程。另开独立工具调用验证默认状态。
+**跨 Shell 开关**。先在单次命令上验证 `terminal-proxy required -- COMMAND`。只有允许直连时才选择 `auto`。用户明确需要自动接入后，再运行 `./server-setup.sh --proxy --auto`。不要用启动脚本控制服务或擅自清空旧代理。先确认未标记变量的来源，排除大小写冲突。测试 `proxy_off`、子 Shell 保持关闭、`proxy_on` 和独立登录的行为。已有 IDE 进程需单独验证。
 
 **用真实下载验收**。保存工作后重启仍持有旧环境的远程服务，建立新 SSH 会话。可从客户端用以下命令模拟安装入口，只输出变量名。
 

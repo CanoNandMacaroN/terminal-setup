@@ -224,6 +224,24 @@ Pixi 和 conda-forge 下载会继承当前 Shell 的 `http_proxy`、`https_proxy
 
 这不会修改账号的登录 Shell。Linux/WSL 的 chezmoi apply 会在 `.bashrc` 开头维护一个 Bash → Zsh 中转块：普通交互终端进入 Zsh，`bash -i -c` 的命令完整交给 `zsh -lc`，普通非交互 Bash 保持 Bash 语义。无需 sudo；详细行为和 Codex 排障见下节。
 
+### SSH、用户级 systemd 与 clashctl
+
+[可选服务器代理模块](SERVER_PROXY.md)适用于用户级 systemd 管理的 mihomo。需要 uv，首次安装会为当前账号准备独立 Python 环境。先检查实例，再按任务选择网络路径。
+
+```sh
+./server-setup.sh --proxy
+~/.local/bin/terminal-proxy status
+~/.local/bin/terminal-proxy required -- curl -fsS -o /dev/null "${TARGET_URL:?set TARGET_URL}"
+```
+
+`required` 在不能确认端口归属、存在外部代理或非回环绕行规则时拒绝启动任务。它只设置环境，无法强制应用使用代理。`auto` 允许直连，`off` 清除任务的代理变量，`inherit` 保留调用方设置。只有执行 `./server-setup.sh --proxy --auto` 才会启用新 Shell 自动选择。用 `--proxy --disable` 停用自动选择。旧版私人启动文件需先合并入口并清理已确认失效的默认值。
+
+Linux/WSL 的 `.zshenv` 和 Bash SSH 中转块会加载 `~/.myshell/functions/user-bus.sh`。如果运行目录和其中的 `bus` 套接字都属于当前用户，就补齐缺失的 `XDG_RUNTIME_DIR` 和 `DBUS_SESSION_BUS_ADDRESS`。优先使用已有运行目录，默认检查 `/run/user/$EUID`。没有套接字时静默跳过。启动 Shell 不会启动服务，默认保留调用方的代理设置。
+
+使用 `clashctl` 时，先用 `clashctl status` 核对实例。共享服务器上不要假定 `7890` 属于自己。端口冲突、服务停止和旧代理变量的处理见[代理排障](RECOMMENDATIONS.md#clashctl)。
+
+已有私人 chezmoi 源不会随安装器更新。请合并 `starter/` 下的 `dot_zshenv`、`.chezmoiignore`、`.chezmoitemplates/bash-ssh.sh`、`dot_myshell/functions/user-bus.sh` 和 `dot_myshell/bin/executable_proxy_{on,off}`，保留私人设置。按下节应用后，打开新终端，用 `systemctl --user is-active mihomo` 检查服务状态。
+
 ### Codex 桌面端通过 SSH 连接：Shell、CLI 与无 sudo 中转
 
 以下解释来自一次实际排障：SSH 密钥登录成功，但桌面端报 `SSH websocket open timed out`，日志同时出现 `zsh: command not found: GET` 和 `Sec-WebSocket-Version:` 等错误。这里记录的是所检查版本的启动行为，不保证所有版本都采用相同实现。
@@ -651,6 +669,7 @@ terminal-setup/
 ├── doctor.ps1               # 原生 Windows 健康检查
 ├── lib/                     # 平台检测和公共函数
 ├── scripts/                 # age 与完整备份工具
+├── server-proxy/            # 可选服务器代理检测与命令启动器
 ├── server-services/         # 可选服务器存储、同步与定时备份
 ├── starter/                 # 公共 chezmoi 源状态
 └── tests/                   # 隔离测试与安全检查

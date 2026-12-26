@@ -1,3 +1,7 @@
+if [[ -r "$HOME/.myshell/functions/user-bus.sh" ]]; then
+    . "$HOME/.myshell/functions/user-bus.sh"
+fi
+
 # Expose user-installed CLIs even when sshd starts non-interactive Bash.
 export PIXI_HOME="${PIXI_HOME:-$HOME/.pixi}"
 export FNM_HOME="${FNM_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/fnm}"
@@ -10,6 +14,10 @@ for _terminal_setup_dir in "$PIXI_HOME/bin" "$FNM_HOME" "$PNPM_HOME/bin" "$HOME/
 done
 export PATH
 unset _terminal_setup_dir
+if [[ -r "$HOME/.local/share/terminal-setup/proxy/auto.sh" ]]; then
+    . "$HOME/.local/share/terminal-setup/proxy/auto.sh"
+fi
+
 if command -v fnm >/dev/null 2>&1; then
     eval "$(fnm env --shell bash)"
 fi

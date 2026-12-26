@@ -85,6 +85,18 @@ brew install tencent-codebuddy/tap/codebuddy-code
 
 Provider credentials, endpoints, OAuth sessions, and the CodeBuddy-specific PATH belong to private or application-owned configuration.
 
+<a id="clashctl"></a>
+
+### clashctl on a shared server
+
+In one incident another instance owned proxy port `7890` and controller port `9090`. Moving our instance to `7891` and `9092` resolved the conflict. Later the service stopped, but a private `.zshenv` still directed new processes to `7891`. CodeBuddy reported `ECONNREFUSED`. These ports are specific to that incident.
+
+- **User bus unavailable.** Run `systemctl --user is-active mihomo` in the affected terminal. If it still reports `Failed to connect to bus`, check the login session and the `bus` socket in the user's runtime directory. Changing proxy ports cannot restore the bus.
+- **Address already in use.** Check listening addresses and UIDs with `ss -lntpe` and look for bind errors in `journalctl --user -u mihomo.service -n 60`. A service can appear active even after a bind failure. Choose unused ports for your instance and verify the proxy port and controller address in both `mixin.yaml` and `runtime.yaml`.
+- **Connection refused.** Compare the listeners with `clashctl status`. Use `clashctl on` when you need the proxy. For direct access, remove stale defaults from private startup files and restart remote IDE services that inherited the old values.
+
+With [automatic selection](SERVER_PROXY.md) enabled, `proxy_on` rechecks the listener owned by your account. Otherwise, in interactive Zsh, `proxy_on` requires an explicit `TERMINAL_PROXY_URL` when it detects `clashctl` to avoid falling back to `7890`. `proxy_off` clears uppercase and lowercase HTTP, HTTPS and ALL proxy variables in the current shell. It preserves bypass lists and leaves services running.
+
 <a id="uv-tools"></a>
 
 ## Optional uv tools

@@ -16,6 +16,12 @@ bash -n "$ROOT/starter/.chezmoitemplates/pixi-tools.sh"
 bash -n "$ROOT/scripts/enable-age.sh" "$ROOT/scripts/add-secret.sh" "$ROOT/scripts/full-backup.sh"
 bash -n "$ROOT/scripts/configure-codex.sh"
 bash -n "$ROOT/server-services/setup.sh" "$ROOT/server-services/maintenance.sh"
+for script in "$ROOT"/server-proxy/*.sh "$ROOT/server-proxy/terminal-proxy"; do
+    bash -n "$script"
+done
+zsh -n "$ROOT/server-proxy/auto.sh"
+zsh -n "$ROOT/server-proxy/proxy.sh"
+python3 -B "$ROOT/server-proxy/test_probe.py"
 if rg -qi 'corepack' "$ROOT/setup.sh" "$ROOT/setup.ps1" "$ROOT/doctor.sh" "$ROOT/doctor.ps1"; then
     fail "installer and doctor scripts must not depend on Corepack"
 fi
@@ -48,6 +54,8 @@ fi
 
 echo "[2/10] Platform detection"
 bash "$ROOT/tests/bash-ssh.sh"
+bash "$ROOT/tests/user-session.sh"
+bash "$ROOT/tests/server-proxy.sh"
 bash "$ROOT/tests/zsh-completion.sh"
 # shellcheck source=../lib/platform.sh
 source "$ROOT/lib/platform.sh"
