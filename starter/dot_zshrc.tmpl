@@ -28,17 +28,37 @@ if command -v starship >/dev/null 2>&1; then
     eval "$(starship init zsh)"
 fi
 
-autoload -Uz compinit
-if command -v brew >/dev/null 2>&1; then
-    FPATH="$(brew --prefix)/share/zsh-completions:$FPATH"
+# Homebrew Zsh completions
+if command -v brew &>/dev/null; then
+    _brew_prefix="${HOMEBREW_PREFIX:-$(brew --prefix)}"
+    if [[ -d "$_brew_prefix/share/zsh/site-functions" ]]; then
+        fpath=("$_brew_prefix/share/zsh/site-functions" $fpath)
+    fi
+    if [[ -d "$_brew_prefix/opt/zsh-completions/share/zsh-completions" ]]; then
+        # Replace the legacy path inherited from older shells.
+        fpath=("${(@)fpath:#$_brew_prefix/share/zsh-completions}")
+        fpath+=("$_brew_prefix/opt/zsh-completions/share/zsh-completions")
+    fi
+    unset _brew_prefix
 fi
 {{ if eq .chezmoi.os "linux" -}}
-[[ -d "${PIXI_HOME:-$HOME/.pixi}/completions/zsh" ]] && \
-    FPATH="${PIXI_HOME:-$HOME/.pixi}/completions/zsh:$FPATH"
+# Pixi Zsh completions
+if [[ -d "$PIXI_HOME/completions/zsh" ]]; then
+    fpath=("$PIXI_HOME/completions/zsh" $fpath)
+fi
 {{ end -}}
-compinit -C
 
-if command -v herdr >/dev/null 2>&1; then
+# Zsh completion system
+autoload -Uz compinit
+if [[ -t 0 && -t 1 ]]; then
+    compinit
+else
+    # Skip insecure entries without prompting on SSH protocol streams.
+    compinit -i
+fi
+
+# Herdr completion
+if (( $+functions[compdef] )) && [[ -z ${_comps[herdr]:-} ]] && command -v herdr &>/dev/null; then
     source <(herdr completion zsh)
 fi
 
@@ -103,3 +123,17 @@ case ":$PATH:" in
     *":$PNPM_HOME/bin:"*) ;;
     *) export PATH="$PNPM_HOME/bin:$PATH" ;;
 esac
+
+# pnpm completion
+if (( $+functions[compdef] )) && command -v pnpm &>/dev/null; then
+    if [[ -z ${_comps[pnpm]:-} ]]; then
+        # Generate outside the current project so its pinned pnpm version is not fetched at startup.
+        _pn_handler=${_comps[pn]:-}
+        source <(builtin cd -q / && pnpm completion zsh 2>/dev/null)
+        [[ -z $_pn_handler ]] || compdef "$_pn_handler" pn
+        unset _pn_handler
+    fi
+    if [[ -n ${_comps[pnpm]:-} && -z ${_comps[pn]:-} ]] && command -v pn &>/dev/null; then
+        compdef pn=pnpm
+    fi
+fi

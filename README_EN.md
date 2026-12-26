@@ -389,6 +389,12 @@ When `--repo` refers to a private repository that has not been downloaded, dry r
 
 The manifests in this repository manage machine-level commands; for project-level Python environments that replace conda, venv, and pip with Pixi and uv, see [Reproducible Python project environments](#pixi-uv).
 
+### Zsh command completion
+
+[Completion guide](ZSH_COMPLETION_EN.md) · [Final configuration and cross-platform checks](ZSH_COMPLETION_EN.md#completion-setup)
+
+The starter uses completions from Zsh, Homebrew and Pixi on Linux/WSL before asking Herdr or pnpm to generate missing handlers. Zsh initializes completion even without Homebrew. If you already have a private source, merge the relevant sections of the [Zsh template](starter/dot_zshrc.tmpl) while preserving your paths and aliases.
+
 ### Starship and fonts
 
 The current Starship theme uses Nerd Font glyphs. macOS and Linux/WSL download and verify four `MesloLGS Nerd Font` files from a pinned Nerd Fonts release into the current user's font directory. Native Windows does not install fonts automatically yet. Select `MesloLGS NF` or `MesloLGS Nerd Font` in the terminal, otherwise prompt symbols may render as boxes.

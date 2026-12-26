@@ -424,6 +424,12 @@ Dry run 不创建 chezmoi 源目录，也不修改 Home。
 
 本仓库清单管理的是个人级命令；项目级 Python 环境（用 Pixi 与 uv 替代 conda、venv 与 pip）见 [用 Pixi 与 uv 构建 Python 项目环境](#pixi-uv)。
 
+### Zsh 命令补全
+
+[补全教程](ZSH_COMPLETION.md) · [最终配置与跨平台验收](ZSH_COMPLETION.md#completion-setup)
+
+starter 优先使用系统、Homebrew 和 Linux/WSL 的 Pixi 提供的补全，仅在缺少对应注册时调用 Herdr 或 pnpm 生成脚本。没有 Homebrew 也会初始化补全。已有私人源可对照 [Zsh 模板](starter/dot_zshrc.tmpl) 合并相关段落，保留个人路径和别名。
+
 ### Starship 与字体
 
 当前 Starship 主题使用 Nerd Font 图标。macOS 和 Linux/WSL 都从固定版本下载并校验四个 `MesloLGS Nerd Font` 字体文件到当前用户的字体目录，不通过 Brew Cask 安装字体或应用。原生 Windows 暂不自动安装字体。终端应选择 `MesloLGS NF`/`MesloLGS Nerd Font`，否则提示符图标可能显示为方框。

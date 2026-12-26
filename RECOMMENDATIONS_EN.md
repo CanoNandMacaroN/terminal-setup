@@ -74,6 +74,8 @@ pixi global install --environment poppler poppler
 
 Pixi can only install packages published on conda-forge for the current platform. If `scrcpy`, `wireguard-tools`, or another specialist tool is unavailable, use its upstream installation method instead of adding it to the public baseline. Herdr is included in the macOS starter and is installed from `starter/dot_Brewfile`.
 
+After installing a CLI, use the [completion guide](ZSH_COMPLETION_EN.md) to check whether its package already supplies Zsh completion before adding a startup command.
+
 CodeBuddy is an optional AI-specific CLI. On macOS:
 
 ```sh

@@ -48,6 +48,7 @@ fi
 
 echo "[2/10] Platform detection"
 bash "$ROOT/tests/bash-ssh.sh"
+bash "$ROOT/tests/zsh-completion.sh"
 # shellcheck source=../lib/platform.sh
 source "$ROOT/lib/platform.sh"
 for expected in macos debian wsl windows-native; do
@@ -65,7 +66,6 @@ rg -q 'fpath=.*\.myshell/bin' <<< "$starter_zshrc" || fail "Zsh does not use mys
 if rg -q '\.myshell/functions.*autoload' <<< "$starter_zshrc"; then
     fail "Zsh still autoloads the Shell-script directory"
 fi
-rg -q 'herdr completion zsh' <<< "$starter_zshrc" || fail "Zsh does not load Herdr completion"
 linux_data='{"chezmoi":{"os":"linux","arch":"amd64","homeDir":"/home/tester"}}'
 chezmoi -S "$ROOT/starter" --override-data "$linux_data" execute-template \
     < "$ROOT/starter/run_onchange_install-packages.sh.tmpl" | bash -n

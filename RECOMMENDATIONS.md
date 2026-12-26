@@ -74,6 +74,8 @@ pixi global install --environment poppler poppler
 
 Pixi 只能安装 conda-forge 已收录且支持当前平台的包。`scrcpy`、`wireguard-tools` 等工具如果查不到，使用上游官方安装方式，不要加入公共基线。Herdr 已加入 macOS starter，可通过 `starter/dot_Brewfile` 安装。
 
+添加 CLI 后，先用[补全教程](ZSH_COMPLETION.md)检查包是否已经提供 Zsh 补全，再决定是否需要额外的加载命令。
+
 CodeBuddy 是可选 AI CLI，macOS 安装方式：
 
 ```sh

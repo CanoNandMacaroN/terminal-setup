@@ -173,15 +173,13 @@ SH
 
 在 Linux 上对自己的下载进程检查 `/proc/<PID>/environ`（按 NUL 分隔，仅取变量名），对照 `ss -tni` 的连接和两次采样的 `.partial.*` 文件大小，确认实际路径和进度。记录是否下载完成。保留可用旧版本和活动锁，回退时仅撤销本次配置并重连。
 
+## Zsh 补全的跨平台维护
+
+从已验证的私人配置提炼公共行为。同步时只带入各平台通用的初始化顺序、注册判断和测试，不复制个人路径、应用清单或生成的补全与缓存。按[补全教程](ZSH_COMPLETION.md)检查实际命令来源、`fpath` 和 `_comps`，运行 `bash tests/zsh-completion.sh` 覆盖有无 Homebrew、Pixi、自定义别名和新增文件。原生 Windows 使用独立的 PowerShell 配置。
+
 ## Herdr 配置
 
-Herdr 是持久化终端工作区和 Agent 状态管理器。macOS starter 通过 Homebrew 安装它。Zsh 补全直接从 CLI 生成并加载，保持与 fzf 相同的配置风格：
-
-```zsh
-if command -v herdr >/dev/null 2>&1; then
-    source <(herdr completion zsh)
-fi
-```
+Herdr 是持久化终端工作区和 Agent 状态管理器。macOS starter 通过 Homebrew 安装它。先让 `compinit` 注册包提供的 `_herdr`，仅在没有注册且命令可用时执行 `herdr completion zsh`。
 
 不为 Herdr 单独创建 `~/.zfunc`。如果环境变量 `HERDR_ENV=1` 存在，Agent 已经在 Herdr pane 内运行，不要再次启动嵌套的 `herdr`。此时读取 Herdr skill，并使用 CLI 或 socket API 操作现有 session。
 
